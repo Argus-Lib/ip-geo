@@ -1,0 +1,41 @@
+# Publishes @argus-lib/ip-geo to npm via the org-level reusable workflow.
+#
+# Release a version:
+#   cd node && npm version 0.1.1 -m "ip-geo %s"   # bumps node/package.json + tags v0.1.1
+#   git push --follow-tags                        # the v* tag triggers this
+#
+# Validate without publishing:
+#   gh workflow run release.yml -f dry_run=true
+
+name: release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Install + build + test, but do not publish
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  id-token: write # npm provenance
+
+jobs:
+  npm-publish:
+    # Reusable workflow ref: {owner}/{repo}/.github/workflows/… — for the org-profile
+    # repo Argus-Lib/.github, the first `.github` is the repo NAME and the second is
+    # the mandatory directory, so the path is genuinely doubled.
+    uses: Argus-Lib/.github/.github/workflows/npm-publish.yml@main
+    # Forwards the org secret ARGUS_LIB_NPM_TOKEN → NODE_AUTH_TOKEN inside the template.
+    secrets: inherit
+    with:
+      # The publishable package lives in node/ (the repo also holds spec/ + scripts/).
+      working-directory: "node"
+      node-version: "22"
+      build-command: "pnpm run build"
+      test-command: "pnpm run test"
+      dry-run: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}

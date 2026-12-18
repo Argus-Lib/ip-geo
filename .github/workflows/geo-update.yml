@@ -1,0 +1,73 @@
+# Weekly: refresh the GeoLite2-City artifact and republish it to the orphan `data`
+# branch (which GitHub Pages serves as the resolver's origin). No-op when the build
+# is unchanged. Never touches `main` history — the large binary lives only on `data`.
+#
+# Manual run: gh workflow run geo-update.yml
+name: geo-update
+
+on:
+  schedule:
+    - cron: "17 7 * * 2" # Tue ~07:17 UTC (off :00)
+  workflow_dispatch:
+
+permissions:
+  contents: write # force-push the data branch
+
+concurrency:
+  group: geo-update
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # need origin/data to compare versions
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: "10"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install (mmdb-lib for build_epoch read)
+        run: pnpm -C node install --frozen-lockfile=false
+
+      - name: Fetch latest GeoLite2-City into data/
+        env:
+          MAXMIND_LICENSE_KEY: ${{ secrets.MAXMIND_LICENSE_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -n "${MAXMIND_LICENSE_KEY:-}" ]; then
+            node scripts/fetch-db.mjs            # official feed (freshest)
+          else
+            node scripts/fetch-db.mjs --redist   # npm mirror (no key)
+          fi
+
+      - name: Republish data branch only if the build changed
+        run: |
+          set -euo pipefail
+          git config user.name  "argus-geo-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          new="$(node -p "require('./data/version.json').version")"
+          cur="$(git show origin/data:version.json 2>/dev/null \
+                 | node -p "JSON.parse(require('fs').readFileSync(0,'utf8')).version" 2>/dev/null \
+                 || echo '')"
+          if [ "$new" = "$cur" ]; then
+            echo "GeoLite2-City unchanged (build $new) — skipping"; exit 0
+          fi
+          echo "build changed: ${cur:-none} -> $new"
+
+          # Build a clean orphan branch whose ROOT is the Pages-served artifact.
+          git switch --orphan data
+          git rm -r --cached . -q
+          mv data/GeoLite2-City.mmdb data/GeoLite2-City.mmdb.gz data/version.json .
+          cp NOTICE LICENSE-DATA.md .
+          : > .nojekyll
+          git add GeoLite2-City.mmdb GeoLite2-City.mmdb.gz version.json NOTICE LICENSE-DATA.md .nojekyll
+          git commit -q -m "data: GeoLite2-City ${new}"
+          git push --force origin data
+          echo "::notice::published GeoLite2-City ${new} to Pages"
