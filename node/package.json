@@ -1,0 +1,57 @@
+{
+  "name": "@argus-lib/ip-geo",
+  "version": "0.1.0",
+  "description": "Argus IP→geo resolution (global) — country / region / city / lat-lon from a versioned GeoLite2-City database, installed to a local cache at startup and read offline. Parse rules match MaxMind mapCityRecord semantics.",
+  "type": "module",
+  "license": "Apache-2.0",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsup",
+    "test": "vitest run",
+    "gen-vectors": "GEOIP_DB_PATH=${GEOIP_DB_PATH:-../../GeoLite2-City.mmdb} node gen-vectors.mjs"
+  },
+  "dependencies": {
+    "mmdb-lib": "^3.0.5"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "tsup": "^8.3.5",
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.8"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Argus-Lib/ip-geo.git",
+    "directory": "node"
+  },
+  "homepage": "https://github.com/Argus-Lib/ip-geo#readme",
+  "bugs": {
+    "url": "https://github.com/Argus-Lib/ip-geo/issues"
+  },
+  "keywords": [
+    "argus",
+    "security",
+    "ip-geo",
+    "geolocation",
+    "geolite2",
+    "maxmind",
+    "ip"
+  ],
+  "author": "Argus-Lib contributors",
+  "engines": {
+    "node": ">=20"
+  }
+}

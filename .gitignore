@@ -1,0 +1,24 @@
+# Source database artifact — large (CC BY-SA), versioned + sha256'd. Published
+# as a GitHub Release asset / on the orphan `data` branch / Pages, NEVER
+# committed to `main` history (git can't delta a 48MB binary; a weekly re-drop
+# would balloon the repo). Fetched to a local cache at startup.
+/data/
+*.mmdb
+*.mmdb.gz
+*.xdb
+
+# Node package
+node/node_modules/
+node/dist/
+node/*.tsbuildinfo
+node/.tsup/
+node/coverage/
+
+# Secrets / local config — never commit (see org .env policy)
+.env
+.env.*
+!.env.example
+
+# Editor / OS
+.DS_Store
+*.log

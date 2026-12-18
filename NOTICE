@@ -1,0 +1,20 @@
+ip-geo
+Copyright 2026 Argus-Lib contributors (code, Apache-2.0)
+
+This product bundles and redistributes a SHARDED, DERIVED form of MaxMind
+GeoLite2-City data. That data is NOT owned by Argus-Lib.
+
+GeoLite2 data attribution (required by CC BY-SA 4.0):
+  This product includes GeoLite2 data created by MaxMind, available from
+  https://www.maxmind.com
+
+The GeoLite2-derived shards under `data/` (published on the orphan `data`
+branch) are governed by the GeoLite2 End User License Agreement, which
+incorporates the Creative Commons Attribution-ShareAlike 4.0 International
+License:
+  EULA:   https://www.maxmind.com/en/geolite2/eula
+  CC BY-SA 4.0:  https://creativecommons.org/licenses/by-sa/4.0/
+
+ShareAlike consequence: the derived dataset stays CC BY-SA 4.0 in every
+redistribution; it must not be relicensed. See LICENSE-DATA.md. Code in this
+repository (node/, scripts/, spec/) is separately licensed Apache-2.0 (LICENSE).
