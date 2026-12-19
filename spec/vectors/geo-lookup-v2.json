@@ -1,0 +1,271 @@
+{
+  "_comment": "Merged conformance vectors for ip-geo (GeoLite2-City + ip2region v4). `expect` includes the `src` provenance field; ports must run against the SAME two builds to match exactly.",
+  "version": "2026.12.01",
+  "sources": {
+    "geolite2": {
+      "version": "2026.12.01",
+      "sha256": "273fb3dc005316d03d7a2c6c9759bce437d4648975023aaedf21f11eb25b8755",
+      "license": "CC-BY-SA-4.0"
+    },
+    "ip2region": {
+      "version": "2026.10.14",
+      "sha256": "27ecba8c9a6d5e3b280aedbe7ee15c65372b179fbd0dad3845d8c608f2fcace1",
+      "license": "Apache-2.0 OR MIT"
+    }
+  },
+  "cases": [
+    {
+      "ip": "8.8.8.8",
+      "expect": {
+        "country": "US",
+        "region": "California",
+        "city": null,
+        "lat": 37.751,
+        "lon": -97.822,
+        "src": "ip2region"
+      }
+    },
+    {
+      "ip": "1.1.1.1",
+      "expect": {
+        "country": "AU",
+        "region": "Queensland",
+        "city": "Brisbane",
+        "lat": null,
+        "lon": null,
+        "src": "ip2region"
+      }
+    },
+    {
+      "ip": "223.5.5.5",
+      "expect": {
+        "country": "CN",
+        "region": "Zhejiang",
+        "city": "Hangzhou",
+        "lat": 30.2943,
+        "lon": 120.1663,
+        "src": "geolite2"
+      }
+    },
+    {
+      "ip": "114.114.114.114",
+      "expect": {
+        "country": "CN",
+        "region": "江苏省",
+        "city": "南京市",
+        "lat": 34.7732,
+        "lon": 113.722,
+        "src": "ip2region"
+      }
+    },
+    {
+      "ip": "208.67.222.222",
+      "expect": {
+        "country": "US",
+        "region": "Colorado",
+        "city": null,
+        "lat": 37.751,
+        "lon": -97.822,
+        "src": "ip2region"
+      }
+    },
+    {
+      "ip": "9.9.9.9",
+      "expect": {
+        "country": "US",
+        "region": "North Carolina",
+        "city": null,
+        "lat": null,
+        "lon": null,
+        "src": "ip2region"
+      }
+    },
+    {
+      "ip": "77.88.8.8",
+      "expect": {
+        "country": "RU",
+        "region": "Moscow",
+        "city": "Moscow",
+        "lat": 55.7386,
+        "lon": 37.6068,
+        "src": "ip2region"
+      }
+    },
+    {
+      "ip": "185.199.108.153",
+      "expect": {
+        "country": "US",
+        "region": "California",
+        "city": "San Francisco",
+        "lat": 37.751,
+        "lon": -97.822,
+        "src": "ip2region"
+      }
+    },
+    {
+      "ip": "202.96.128.86",
+      "expect": {
+        "country": "CN",
+        "region": "广东省",
+        "city": "广州市",
+        "lat": 34.7732,
+        "lon": 113.722,
+        "src": "ip2region"
+      }
+    },
+    {
+      "ip": "61.135.169.121",
+      "expect": {
+        "country": "CN",
+        "region": "北京市",
+        "city": "北京市",
+        "lat": 34.7732,
+        "lon": 113.722,
+        "src": "ip2region"
+      }
+    },
+    {
+      "ip": "210.28.33.1",
+      "expect": {
+        "country": "CN",
+        "region": "江苏省",
+        "city": "连云港市",
+        "lat": 34.7732,
+        "lon": 113.722,
+        "src": "ip2region"
+      }
+    },
+    {
+      "ip": "2001:4860:4860::8888",
+      "expect": {
+        "country": "US",
+        "region": null,
+        "city": null,
+        "lat": 37.751,
+        "lon": -97.822,
+        "src": "geolite2"
+      }
+    },
+    {
+      "ip": "2606:4700:4700::1111",
+      "expect": {
+        "country": "US",
+        "region": null,
+        "city": null,
+        "lat": null,
+        "lon": null,
+        "src": "geolite2"
+      }
+    },
+    {
+      "ip": "2a00:1450::",
+      "expect": {
+        "country": "IE",
+        "region": null,
+        "city": null,
+        "lat": 53.3472,
+        "lon": -6.2439,
+        "src": "geolite2"
+      }
+    },
+    {
+      "ip": "::ffff:8.8.8.8",
+      "expect": {
+        "country": "US",
+        "region": "California",
+        "city": null,
+        "lat": 37.751,
+        "lon": -97.822,
+        "src": "ip2region"
+      }
+    },
+    {
+      "ip": "::ffff:223.5.5.5",
+      "expect": {
+        "country": "CN",
+        "region": "Zhejiang",
+        "city": "Hangzhou",
+        "lat": 30.2943,
+        "lon": 120.1663,
+        "src": "geolite2"
+      }
+    },
+    {
+      "ip": "2002:0808:0808::1",
+      "expect": {
+        "country": "US",
+        "region": "California",
+        "city": null,
+        "lat": 37.751,
+        "lon": -97.822,
+        "src": "ip2region"
+      }
+    },
+    {
+      "ip": "127.0.0.1",
+      "expect": {
+        "country": null,
+        "region": null,
+        "city": null,
+        "lat": null,
+        "lon": null,
+        "src": null
+      }
+    },
+    {
+      "ip": "10.0.0.1",
+      "expect": {
+        "country": null,
+        "region": null,
+        "city": null,
+        "lat": null,
+        "lon": null,
+        "src": null
+      }
+    },
+    {
+      "ip": "192.168.1.1",
+      "expect": {
+        "country": null,
+        "region": null,
+        "city": null,
+        "lat": null,
+        "lon": null,
+        "src": null
+      }
+    },
+    {
+      "ip": "256.1.1.1",
+      "expect": {
+        "country": null,
+        "region": null,
+        "city": null,
+        "lat": null,
+        "lon": null,
+        "src": null
+      }
+    },
+    {
+      "ip": "",
+      "expect": {
+        "country": null,
+        "region": null,
+        "city": null,
+        "lat": null,
+        "lon": null,
+        "src": null
+      }
+    },
+    {
+      "ip": "garbage",
+      "expect": {
+        "country": null,
+        "region": null,
+        "city": null,
+        "lat": null,
+        "lon": null,
+        "src": null
+      }
+    }
+  ]
+}

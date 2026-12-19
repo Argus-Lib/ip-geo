@@ -1,14 +1,16 @@
-// Fetch a GeoLite2-City database and emit the versioned artifact contract that
-// consumers (the ip-geo resolver) pin against:
+// Fetch the ip-geo databases (GeoLite2-City mmdb + ip2region v4 xdb) and emit the
+// versioned artifact contract that consumers (the ip-geo resolver) pin against:
 //
-//   node scripts/fetch-db.mjs                 # official MaxMind (needs MAXMIND_LICENSE_KEY)
+//   node scripts/fetch-db.mjs                 # official MaxMind (needs MAXMIND_LICENSE_KEY) + ip2region
 //   node scripts/fetch-db.mjs --redist        # no-key: geolite2-city npm redistribution (CC BY-SA)
 //   MAXMIND_LICENSE_KEY=xxx node scripts/fetch-db.mjs --out ./data
+//   node scripts/fetch-db.mjs --no-ip2region  # mmdb only (skip the second source)
 //
-// Writes: <out>/GeoLite2-City.mmdb  and  <out>/version.json
-//   { version, file, sha256, bytes, source{type,build_epoch,license,attribution} }
+// Writes: <out>/GeoLite2-City.mmdb, <out>/ip2region_v4.xdb, and <out>/version.json
+//   { version, file, sha256, bytes, source{...},
+//     ip2region, ip2region_file, ip2region_sha256, ip2region_bytes, ip2region_source{...} }
 //
-// The .mmdb itself is LARGE and must NOT be committed to `main` — publish it as a
+// The databases are LARGE and must NOT be committed to `main` — publish them as a
 // GitHub Release asset / on the orphan `data` branch / Pages. version.json is small
 // and is the pointer. (See LICENSE-DATA.md for the redistribution terms.)
 import { createHash } from "node:crypto";
@@ -23,9 +25,18 @@ const ATTRIBUTION =
   "This product includes GeoLite2 data created by MaxMind, available from https://www.maxmind.com";
 const LICENSE = "CC-BY-SA-4.0";
 const REDIST_TGZ = "https://registry.npmjs.org/geolite2-city/-/geolite2-city-1.0.121.tgz";
+// ip2region v4 xdb — country/region/city, dense for China. Redistributable data
+// (Apache-2.0 OR MIT, upstream lionsoul2014/ip2region). Source: the yourtion
+// node-ip2region mirror that publishes the raw file (no 48 MB npm blob needed).
+const IP2REGION_URL =
+  "https://raw.githubusercontent.com/yourtion/node-ip2region/main/data/ip2region_v4.xdb";
+const IP2REGION_LICENSE = "Apache-2.0 OR MIT";
+const IP2REGION_ATTRIBUTION =
+  "ip2region data, (c) lionsoul2014/ip2region contributors (https://github.com/lionsoul2014/ip2region), Apache-2.0 OR MIT";
 
 const args = process.argv.slice(2);
 const redist = args.includes("--redist");
+const skipIp2region = args.includes("--no-ip2region");
 const outDir = argVal("--out") || join(import.meta.dirname, "..", "data");
 function argVal(flag) {
   const i = args.indexOf(flag);
@@ -69,6 +80,11 @@ async function getMmdb() {
   return readFileSync(path);
 }
 
+async function getIp2region() {
+  console.log("downloading ip2region_v4.xdb (~11 MB, Apache-2.0 OR MIT)…");
+  return fetchBuffer(IP2REGION_URL);
+}
+
 const mmdb = await getMmdb();
 const sha256 = createHash("sha256").update(mmdb).digest("hex");
 let buildEpoch = "unknown";
@@ -96,6 +112,27 @@ const doc = {
   bytes: mmdb.length,
   source: { type: dbType, build_epoch: buildEpoch, license: LICENSE, attribution: ATTRIBUTION },
 };
+
+// Second artifact: ip2region v4 xdb (country/region/city, dense for China).
+if (!skipIp2region) {
+  const xdb = await getIp2region();
+  const xdbSha = createHash("sha256").update(xdb).digest("hex");
+  // The xdb header carries a u32 generation time at offset 4 (little-endian).
+  const genSecs = xdb.length >= 8 ? xdb.readUInt32LE(4) : 0;
+  const xdbBuild = genSecs > 0 ? new Date(genSecs * 1000).toISOString() : "unknown";
+  writeFileSync(join(outDir, "ip2region_v4.xdb"), xdb);
+  doc.ip2region = xdbBuild.slice(0, 10).replace(/-/g, ".") || "unknown";
+  doc.ip2region_file = "ip2region_v4.xdb";
+  doc.ip2region_sha256 = xdbSha;
+  doc.ip2region_bytes = xdb.length;
+  doc.ip2region_source = {
+    type: "ip2region-v4",
+    build_epoch: xdbBuild,
+    license: IP2REGION_LICENSE,
+    attribution: IP2REGION_ATTRIBUTION,
+  };
+  console.log(`  ip2region: ${xdbBuild}  sha256 ${xdbSha}`);
+}
 writeFileSync(join(outDir, "version.json"), JSON.stringify(doc, null, 2) + "\n");
 
 console.log(`\nDone.\n  mmdb : ${outDir}/GeoLite2-City.mmdb  (${(mmdb.length / 1048576).toFixed(1)} MB)`);
