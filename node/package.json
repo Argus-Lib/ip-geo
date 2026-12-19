@@ -1,7 +1,7 @@
 {
   "name": "@argus-lib/ip-geo",
   "version": "0.1.0",
-  "description": "Argus IP→geo resolution (global) — country / region / city / lat-lon from a versioned GeoLite2-City database, installed to a local cache at startup and read offline. Parse rules match MaxMind mapCityRecord semantics.",
+  "description": "Argus IP→geo resolution (global) — country / region / city / lat-lon from versioned GeoLite2-City + ip2region databases, installed to a local cache at startup and read offline. Optional multi-source merge fills dense China province/city coverage, with per-field provenance (`src`).",
   "type": "module",
   "license": "Apache-2.0",
   "main": "./dist/index.js",
@@ -18,12 +18,15 @@
   "scripts": {
     "build": "tsup",
     "test": "vitest run",
-    "gen-vectors": "GEOIP_DB_PATH=${GEOIP_DB_PATH:-../../GeoLite2-City.mmdb} node gen-vectors.mjs"
+    "gen-vectors": "GEOIP_DB_PATH=${GEOIP_DB_PATH:-../../GeoLite2-City.mmdb} node gen-vectors.mjs",
+    "lint": "biome ci .",
+    "format": "biome format --write ."
   },
   "dependencies": {
     "mmdb-lib": "^3.0.5"
   },
   "devDependencies": {
+    "@biomejs/biome": "^1.9.4",
     "@types/node": "^22.10.2",
     "tsup": "^8.3.5",
     "typescript": "^5.7.2",
@@ -48,6 +51,7 @@
     "geolocation",
     "geolite2",
     "maxmind",
+    "ip2region",
     "ip"
   ],
   "author": "Argus-Lib contributors",

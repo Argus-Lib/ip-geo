@@ -1,9 +1,9 @@
 # @argus-lib/ip-geo
 
 Resolve an IP address to **country / region / city / lat-lon** — global, offline,
-from a **versioned GeoLite2-City** database that the resolver installs to a local
-cache at startup. After the first boot, a restart reads the local file and touches
-the network **zero times**.
+from **versioned GeoLite2-City** (and optionally **ip2region**) databases that the
+resolver installs to a local cache at startup. After the first boot, a restart reads
+the local files and touches the network **zero times**.
 
 > Part of the [Argus](https://github.com/Argus-Lib) security family. This is the
 > **Node/TypeScript** package. See [`spec/README.md`](spec/README.md) for the
@@ -21,24 +21,32 @@ It deliberately does **not** shard the data. For a persistent backend that needs
 *global* coverage, one file you open once beats 53k segment files fetched lazily —
 simpler, no index/manifest, and the reader already handles IPv4-mapped / 6to4 / IPv6.
 
+GeoLite2 is global but **sparse at China province/city level** (measured: country only
+for 17/22 CN IPs, vs 0/22 for ip2region). Opt into the second source (**ip2region**,
+Apache-2.0 OR MIT) and the two are merged per-field at lookup time: GeoLite2 keeps its
+English names and coordinates, ip2region fills the CN region/city GeoLite2 lacks —
+with per-field `src` provenance. Single-source behavior is unchanged.
+
 ## Install
 
 ```bash
 pnpm add @argus-lib/ip-geo          # pulls mmdb-lib (MIT), the only runtime dep
 ```
 
-## Get the database (repo / CI)
+## Get the databases (repo / CI)
 
-The db is **not** committed (it's 48 MB, CC BY-SA). Vendor it once:
+The dbs are **not** committed (GeoLite2 is 48 MB CC BY-SA, ip2region 11 MB
+Apache/MIT). Vendor them once:
 
 ```bash
-make fetch                 # official MaxMind feed (needs MAXMIND_LICENSE_KEY)
-make fetch -- --redist     # no-key npm mirror (geolite2-city), CC BY-SA
+make fetch                 # official MaxMind feed (needs MAXMIND_LICENSE_KEY) + ip2region
+make fetch -- --redist     # no-key npm mirror (geolite2-city), CC BY-SA + ip2region
 ```
 
-This downloads into `data/GeoLite2-City.mmdb` + writes `data/version.json`
-(`{version, file, sha256, bytes, source…}`). In production, `origin` points at the
-published copy of that same artifact (GitHub Pages / Release asset).
+This downloads `data/GeoLite2-City.mmdb` and `data/ip2region_v4.xdb` and writes
+`data/version.json` (`{version, file, sha256, bytes, source…, ip2region,
+ip2region_sha256, ip2region_source…}`). In production, `origin` points at the
+published copy of those same artifacts (GitHub Pages / Release asset).
 
 ## Quick start
 
@@ -76,23 +84,30 @@ const where  = geo.lookup(client);
 ```
 createGeoResolver(opts?): Promise<GeoResolver>
   .lookup(ip, countryHint?): GeoInfo        // sync; all-null on miss/invalid
+  .lookupBatch(ips): GeoInfo[]              // map lookup over many IPs
+  .provenance(ip): Provenance               // per-field source id (merged mode)
+  .sourceIds() / .sourceVersion(id)
   .version(): string
   .dbPath(): string
   .refresh(): Promise<void>                 // re-acquire + reopen (may pick new version)
   .close(): void
 
-mapRecord(record, countryHint?): GeoInfo    // pure: a raw record → GeoInfo (testable)
+mapRecord(record, countryHint?): GeoInfo    // pure: a raw mmdb record → GeoInfo
+mapXdbRecord(record): GeoInfo               // pure: a raw ip2region row → GeoInfo
+mergeRecords(records): {geo, prov}          // pure: ordered per-field merge
 normalizeCountry(raw): string|null
-ensureDb(opts?): Promise<{path, version}>   // fetch/verify/cache, no reader
+ensureDb(opts?) / ensureIp2region(opts?)    // fetch/verify/cache, no reader
 ```
 
 ### Options
 
 | option | default | meaning |
 |---|---|---|
-| `dbPath` | — | explicit local `.mmdb`; when present, never fetched |
-| `origin` | Pages URL | serving `version.json` + the db, or a direct `.mmdb(.gz)` URL |
-| `version` / `sha256` | probe | pin artifact + verify; skip the `version.json` probe |
+| `dbPath` / `ip2regionPath` | — | explicit local `.mmdb` / `.xdb`; when present, never fetched |
+| `ip2region` | `false` | enable the second source (CN-dense; adds `src`) |
+| `prefer` | `"prefer"` | `"prefer"` = GeoLite2 leads; `"fallback"` = ip2region leads |
+| `origin` | Pages URL | serving `version.json` + the artifacts, or a direct `.mmdb(.gz)`/`.xdb` URL |
+| `version` / `sha256` / `ip2regionSha256` | probe | pin + verify the artifact(s) |
 | `cacheDir` | `~/.cache/argus-ip-geo` | local install location (`$ARGUS_GEO_CACHE`) |
 | `persist` | `true` | write fetched db to `cacheDir` (degrades to tmpdir if read-only) |
 | `force` | `false` | re-fetch even if cached |
@@ -101,20 +116,28 @@ ensureDb(opts?): Promise<{path, version}>   // fetch/verify/cache, no reader
 
 ## Behavior notes
 
-- **Restart = offline.** The cache is content-addressed by `version`; if the file
-  is there, no network at all.
+- **Restart = offline.** Each artifact's cache is content-addressed by `version`;
+  if the file is there, no network at all.
 - **Stale-on-error.** A failed fetch/refresh keeps serving the last good copy.
 - **Parse rules** are field-for-field the standard MaxMind `mapCityRecord`
   semantics (country with `registered_country` fallback, first subdivision,
   English names, XX/T1/ZZ dropped, coords rounded to 4 dp) — pinned by
-  `spec/vectors` and a golden test.
-- **Global, with a China caveat:** GeoLite2 is strong worldwide but sparse for
-  CN city-level. The schema reserves a per-record `src` provenance field so an
-  additional CC-BY-SA source can be merged later without changing this API.
+  `spec/vectors/geo-lookup-v1.json` and a golden test.
+- **Merge (opt-in).** With `{ ip2region: true }` the two sources are merged
+  per-field, first non-null source wins (`country` first). GeoLite2 keeps its
+  English names + coordinates; ip2region fills the CN region/city it is denser on
+  (its names are the source's native Chinese — the one divergence from
+  "English only"). Each field's source is exposed via `provenance()`, and
+  `GeoInfo.src` names the source of the most specific field. Pinned by
+  `spec/vectors/geo-lookup-v2.json`.
+- **Reserved ranges** (loopback/private/multicast) resolve to all-null in both
+  sources.
 
 ## License
 
 - Code: Apache-2.0 (`LICENSE`).
-- Data (the fetched GeoLite2-City and any derived copies): **CC BY-SA 4.0**, MaxMind
-  attribution required — see `NOTICE` and `LICENSE-DATA.md`. The db is downloaded
-  per-install and is not redistributed inside the npm package.
+- Data — two files, two licenses, never merged on disk (merged in memory at lookup):
+  - `GeoLite2-City.mmdb`: **CC BY-SA 4.0**, MaxMind attribution required.
+  - `ip2region_v4.xdb`: **Apache-2.0 OR MIT** (permissive), ip2region contributors.
+  Both are downloaded per-install and are not redistributed inside the npm package —
+  see `NOTICE` and `LICENSE-DATA.md`.

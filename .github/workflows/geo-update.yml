@@ -1,6 +1,7 @@
-# Weekly: refresh the GeoLite2-City artifact and republish it to the orphan `data`
-# branch (which GitHub Pages serves as the resolver's origin). No-op when the build
-# is unchanged. Never touches `main` history — the large binary lives only on `data`.
+# Weekly: refresh the GeoLite2-City + ip2region artifacts and republish them to the
+# orphan `data` branch (which GitHub Pages serves as the resolver's origin). No-op
+# when neither build changed. Never touches `main` history — the large binaries live
+# only on `data`.
 #
 # Manual run: gh workflow run geo-update.yml
 name: geo-update
@@ -35,7 +36,7 @@ jobs:
       - name: Install (mmdb-lib for build_epoch read)
         run: pnpm -C node install --frozen-lockfile=false
 
-      - name: Fetch latest GeoLite2-City into data/
+      - name: Fetch latest GeoLite2-City + ip2region into data/
         env:
           MAXMIND_LICENSE_KEY: ${{ secrets.MAXMIND_LICENSE_KEY }}
         run: |
@@ -46,28 +47,37 @@ jobs:
             node scripts/fetch-db.mjs --redist   # npm mirror (no key)
           fi
 
-      - name: Republish data branch only if the build changed
+      - name: Republish data branch only if a build changed
         run: |
           set -euo pipefail
           git config user.name  "argus-geo-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-          new="$(node -p "require('./data/version.json').version")"
-          cur="$(git show origin/data:version.json 2>/dev/null \
-                 | node -p "JSON.parse(require('fs').readFileSync(0,'utf8')).version" 2>/dev/null \
-                 || echo '')"
+          # Fingerprint BOTH artifacts: mmdb build date + ip2region sha. They refresh
+          # independently, so either changing must republish.
+          stamp() {
+            node -p "const v=JSON.parse(require('fs').readFileSync(0,'utf8')); \
+              [v.version, v.ip2region_sha256||''].join(':')"
+          }
+          version_of() { node -p "JSON.parse(require('fs').readFileSync(0,'utf8')).version"; }
+          new="$(cat data/version.json | stamp)"
+          cur="$(git show origin/data:version.json 2>/dev/null | stamp 2>/dev/null || echo '')"
           if [ "$new" = "$cur" ]; then
-            echo "GeoLite2-City unchanged (build $new) — skipping"; exit 0
+            echo "GeoLite2-City + ip2region unchanged ($new) — skipping"; exit 0
           fi
           echo "build changed: ${cur:-none} -> $new"
+          ver="$(cat data/version.json | version_of)"
 
-          # Build a clean orphan branch whose ROOT is the Pages-served artifact.
+          # Build a clean orphan branch whose ROOT is the Pages-served artifact set.
+          # `git switch --orphan` deletes ALL tracked files from the worktree, so the
+          # license files must be stashed into the (untracked) data/ dir first, and the
+          # index is already empty — a `git rm -r --cached .` would fail under `set -e`.
+          cp NOTICE LICENSE-DATA.md data/
           git switch --orphan data
-          git rm -r --cached . -q
-          mv data/GeoLite2-City.mmdb data/GeoLite2-City.mmdb.gz data/version.json .
-          cp NOTICE LICENSE-DATA.md .
+          mv data/GeoLite2-City.mmdb data/GeoLite2-City.mmdb.gz data/ip2region_v4.xdb \
+             data/version.json data/NOTICE data/LICENSE-DATA.md .
           : > .nojekyll
-          git add GeoLite2-City.mmdb GeoLite2-City.mmdb.gz version.json NOTICE LICENSE-DATA.md .nojekyll
-          git commit -q -m "data: GeoLite2-City ${new}"
+          git add GeoLite2-City.mmdb GeoLite2-City.mmdb.gz ip2region_v4.xdb version.json NOTICE LICENSE-DATA.md .nojekyll
+          git commit -q -m "data: GeoLite2-City + ip2region ${ver}"
           git push --force origin data
-          echo "::notice::published GeoLite2-City ${new} to Pages"
+          echo "::notice::published GeoLite2-City + ip2region ${ver} to Pages"

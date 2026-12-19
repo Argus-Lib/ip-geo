@@ -15,18 +15,30 @@ describe("normalizeCountry", () => {
 
 describe("coord rounding", () => {
   it("rounds to 4 decimals", () => {
-    expect(mapRecord({ location: { latitude: 31.230416, longitude: 121.473701 } }).lat).toBe(31.2304);
-    expect(mapRecord({ location: { latitude: 31.230416, longitude: 121.473701 } }).lon).toBe(121.4737);
+    expect(mapRecord({ location: { latitude: 31.230416, longitude: 121.473701 } }).lat).toBe(
+      31.2304,
+    );
+    expect(mapRecord({ location: { latitude: 31.230416, longitude: 121.473701 } }).lon).toBe(
+      121.4737,
+    );
   });
   it("normalises -0 to 0 and rejects non-finite", () => {
     expect(mapRecord({ location: { latitude: -0.00001, longitude: 0 } }).lat).toBe(0);
-    expect(mapRecord({ location: { latitude: NaN, longitude: Infinity } }).lat).toBeNull();
+    expect(
+      mapRecord({ location: { latitude: Number.NaN, longitude: Number.POSITIVE_INFINITY } }).lat,
+    ).toBeNull();
   });
 });
 
 describe("mapRecord", () => {
   it("null record → all-null", () => {
-    expect(mapRecord(null)).toEqual({ country: null, region: null, city: null, lat: null, lon: null });
+    expect(mapRecord(null)).toEqual({
+      country: null,
+      region: null,
+      city: null,
+      lat: null,
+      lon: null,
+    });
   });
   it("maps country + first subdivision + city (en only)", () => {
     const rec = {
@@ -44,7 +56,9 @@ describe("mapRecord", () => {
     });
   });
   it("falls back to registered_country when country is a placeholder", () => {
-    expect(mapRecord({ country: { iso_code: "XX" }, registered_country: { iso_code: "US" } }).country).toBe("US");
+    expect(
+      mapRecord({ country: { iso_code: "XX" }, registered_country: { iso_code: "US" } }).country,
+    ).toBe("US");
     expect(mapRecord({ country: { iso_code: "XX" } }).country).toBeNull();
   });
   it("prefers country over registered_country", () => {
@@ -65,7 +79,13 @@ describe("mapRecord", () => {
 describe("subset", () => {
   it("keeps only requested fields, others null", () => {
     const full = mapRecord({ country: { iso_code: "CN" }, city: { names: { en: "Hangzhou" } } });
-    expect(subset(full, ["country"])).toEqual({ country: "CN", region: null, city: null, lat: null, lon: null });
+    expect(subset(full, ["country"])).toEqual({
+      country: "CN",
+      region: null,
+      city: null,
+      lat: null,
+      lon: null,
+    });
     expect(subset(full, ["country", "city"]).city).toBe("Hangzhou");
   });
 });
