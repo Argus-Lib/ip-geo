@@ -1,0 +1,27 @@
+ip-geo
+Copyright 2026 Argus-Lib contributors (code, Apache-2.0)
+
+This product bundles and redistributes a DERIVED form of MaxMind GeoLite2-City
+data, and (optionally) ip2region data. Neither dataset is owned by Argus-Lib.
+
+GeoLite2 data attribution (required by CC BY-SA 4.0):
+  This product includes GeoLite2 data created by MaxMind, available from
+  https://www.maxmind.com
+
+ip2region data attribution (Apache-2.0 OR MIT):
+  ip2region data, (c) lionsoul2014/ip2region contributors,
+  https://github.com/lionsoul2014/ip2region
+
+The datasets under `data/` (published on the orphan `data` branch) carry TWO
+different licenses and are distributed as separate files, so each keeps its own
+terms:
+  - GeoLite2-City.mmdb           → CC BY-SA 4.0 (GeoLite2 EULA)
+      EULA:        https://www.maxmind.com/en/geolite2/eula
+      CC BY-SA 4.0: https://creativecommons.org/licenses/by-sa/4.0/
+  - ip2region_v4.xdb             → Apache-2.0 OR MIT
+
+ShareAlike consequence: the GeoLite2-derived file stays CC BY-SA 4.0 in every
+redistribution; it must not be relicensed. The ip2region file is permissive and
+is NOT merged on disk with the GeoLite2 file (the merge happens in memory at
+lookup time), so no combined artifact is emitted. See LICENSE-DATA.md. Code in
+this repository (node/, scripts/, spec/) is separately licensed Apache-2.0 (LICENSE).

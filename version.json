@@ -1,0 +1,23 @@
+{
+  "version": "2026.12.01",
+  "file": "GeoLite2-City.mmdb",
+  "gz": "GeoLite2-City.mmdb.gz",
+  "sha256": "273fb3dc005316d03d7a2c6c9759bce437d4648975023aaedf21f11eb25b8755",
+  "bytes": 50342380,
+  "source": {
+    "type": "GeoLite2-City",
+    "build_epoch": "2026-12-01T07:31:44.000Z",
+    "license": "CC-BY-SA-4.0",
+    "attribution": "This product includes GeoLite2 data created by MaxMind, available from https://www.maxmind.com"
+  },
+  "ip2region": "2026.10.14",
+  "ip2region_file": "ip2region_v4.xdb",
+  "ip2region_sha256": "27ecba8c9a6d5e3b280aedbe7ee15c65372b179fbd0dad3845d8c608f2fcace1",
+  "ip2region_bytes": 11122642,
+  "ip2region_source": {
+    "type": "ip2region-v4",
+    "build_epoch": "2026-10-14T02:11:07.000Z",
+    "license": "Apache-2.0 OR MIT",
+    "attribution": "ip2region data, (c) lionsoul2014/ip2region contributors (https://github.com/lionsoul2014/ip2region), Apache-2.0 OR MIT"
+  }
+}
